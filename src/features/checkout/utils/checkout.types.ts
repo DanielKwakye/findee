@@ -21,6 +21,7 @@ export type CheckoutPlan = {
     unitPrices?: { maximumQuantity: number | null; prices: Record<CheckoutVariant, number> }[];
     shippingPrices?: { maximumQuantity: number | null; prices: Record<CheckoutVariant, number> }[];
     shippingCost?: number;
+    discountAmount?: number | null;
     maxRecoveryProfiles: number | null;
 };
 

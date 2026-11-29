@@ -46,7 +46,12 @@ export async function fulfillCheckoutOrder(
     ) {
         throw new Error('Checkout does not belong to this customer');
     }
-    if (session.status !== 'complete' || session.payment_status !== 'paid') return null;
+    if (
+        session.status !== 'complete' ||
+        (session.payment_status !== 'paid' &&
+            !(session.payment_status === 'no_payment_required' && session.amount_total === 0))
+    )
+        return null;
 
     const checkout = Object.fromEntries(
         Object.entries(metadata)
@@ -93,10 +98,18 @@ export async function fulfillCheckoutOrder(
         : await getCheckoutPlans();
     const plan = validateCheckoutAllocation(values, plans, !isActivation);
     const expectedAmount = Math.round(plan.price * 100);
+    const discount = session.total_details?.amount_discount ?? 0;
     if (
         !Number.isSafeInteger(expectedAmount) ||
         expectedAmount <= 0 ||
-        session.amount_total !== expectedAmount ||
+        !Number.isSafeInteger(discount) ||
+        discount < 0 ||
+        discount > expectedAmount ||
+        (discount > 0 &&
+            (isActivation ||
+                !session.allow_promotion_codes ||
+                session.amount_subtotal !== expectedAmount)) ||
+        session.amount_total !== expectedAmount - discount ||
         session.currency !== plan.currency.toLowerCase()
     ) {
         throw new Error('Checkout payment does not match the order total');
@@ -115,6 +128,9 @@ export async function fulfillCheckoutOrder(
             await sendRecoveryActivationConfirmation(number, activationCode, customer.email);
         return { number, activationCode };
     }
+    const paidPlan = discount
+        ? { ...plan, price: (expectedAmount - discount) / 100, discountAmount: discount / 100 }
+        : plan;
     const existing = await db.order.findUnique({
         where: { number: metadata.orderNumber },
         select: { customerId: true },
@@ -127,12 +143,25 @@ export async function fulfillCheckoutOrder(
                 number: metadata.orderNumber,
                 OR: [{ paymentAt: null }, { paymentAt: { isSet: false } }],
             },
-            data: { paymentAt: new Date(), status: 'PENDING' },
+            data: {
+                paymentAt: new Date(),
+                status: 'PENDING',
+                ...(paidPlan.discountAmount
+                    ? {
+                          planDetail: {
+                              update: {
+                                  price: paidPlan.price,
+                                  discountAmount: paidPlan.discountAmount,
+                              },
+                          },
+                      }
+                    : {}),
+            },
         });
         if (paid.count === 1)
             scheduleCelebrationEmail({ type: 'payment', orderNumber: metadata.orderNumber });
         return { number: metadata.orderNumber };
     }
-    const number = await createOrder(metadata.customerId, values, metadata.orderNumber, plan);
+    const number = await createOrder(metadata.customerId, values, metadata.orderNumber, paidPlan);
     return { number };
 }

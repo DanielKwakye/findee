@@ -60,6 +60,7 @@ export async function createOrder(
                             plan: checkoutOrderPlans[plan.id],
                             quantity: plan.quantity,
                             price: plan.price,
+                            discountAmount: plan.discountAmount,
                             currency: plan.currency,
                             maxRecoveryProfiles: plan.maxRecoveryProfiles,
                             allocations: values.variants.map((variant) => ({

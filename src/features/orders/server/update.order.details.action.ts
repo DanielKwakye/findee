@@ -73,7 +73,8 @@ export async function updateOrderDetails(id: string, values: CheckoutValues): Pr
                 planDetail: {
                     plan: checkoutOrderPlans[plan.id],
                     quantity: plan.quantity,
-                    price: plan.price,
+                    price: order.planDetail.discountAmount ? order.planDetail.price : plan.price,
+                    discountAmount: order.planDetail.discountAmount,
                     currency: plan.currency,
                     maxRecoveryProfiles: plan.maxRecoveryProfiles,
                     allocations: values.variants.map((variant) => ({
