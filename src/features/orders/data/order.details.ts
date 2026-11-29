@@ -11,7 +11,11 @@ export const orderDetailGroups = [
         ],
     },
     { id: 'customer', rows: ['customerName', 'customerEmail', 'customerPhone'] },
-    { id: 'plan', rows: ['plan', 'quantity', 'price', 'allocations'] },
+    { id: 'plan', rows: ['plan', 'quantity', 'allocations'] },
+    {
+        id: 'payment',
+        rows: ['stickerSubtotal', 'shippingCost', 'priceBeforeDiscount', 'discount', 'price'],
+    },
     { id: 'preferences', rows: ['reachoutModes', 'showOwnerName'] },
     { id: 'fulfillment', rows: ['products', 'shipments'] },
     {

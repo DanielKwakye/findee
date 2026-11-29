@@ -35,6 +35,9 @@ export function getOrderDetailGroups(
     formatPrice: (price: number, currency: string) => string,
 ) {
     const detail = order.planDetail;
+    const discountAmount = detail.discountAmount ?? 0;
+    const totalBeforeDiscount = detail.price + discountAmount;
+    const shippingCost = detail.shippingCost;
     const unset = t('unset');
     const modes = order.defaultReachoutModes;
     const rows: { id: string; label: string; value: ReactNode }[] = [
@@ -87,8 +90,24 @@ export function getOrderDetailGroups(
         { id: 'quantity', label: t('details.quantity'), value: String(detail.quantity) },
         {
             id: 'price',
-            label: t('details.price'),
+            label: t('details.finalTotal'),
             value: formatPrice(detail.price, detail.currency),
+        },
+        {
+            id: 'stickerSubtotal',
+            label: t('details.stickerSubtotal'),
+            value:
+                shippingCost == null
+                    ? t('details.amountNotRecorded')
+                    : formatPrice(totalBeforeDiscount - shippingCost, detail.currency),
+        },
+        {
+            id: 'shippingCost',
+            label: t('details.shippingCost'),
+            value:
+                shippingCost == null
+                    ? t('details.amountNotRecorded')
+                    : formatPrice(shippingCost, detail.currency),
         },
         {
             id: 'allocations',
@@ -134,7 +153,13 @@ export function getOrderDetailGroups(
                     )
                     .join('\n') || t('none'),
         },
-        { id: 'shipments', label: t('columns.shipments'), value: String(order.shipments.length) },
+        {
+            id: 'shipments',
+            label: t('columns.shipments'),
+            value: order.shipments.length
+                ? String(order.shipments.length)
+                : t('details.noDeliveryRecords'),
+        },
         {
             id: 'cancelledAt',
             label: t('columns.cancelledAt'),
@@ -158,6 +183,20 @@ export function getOrderDetailGroups(
         { id: 'createdAt', label: t('columns.createdAt'), value: formatDate(order.createdAt) },
         { id: 'updatedAt', label: t('columns.updatedAt'), value: formatDate(order.updatedAt) },
     ];
+    if (discountAmount > 0) {
+        rows.push(
+            {
+                id: 'priceBeforeDiscount',
+                label: t('details.priceBeforeDiscount'),
+                value: formatPrice(totalBeforeDiscount, detail.currency),
+            },
+            {
+                id: 'discount',
+                label: t('details.discount'),
+                value: formatPrice(-discountAmount, detail.currency),
+            },
+        );
+    }
     const groups = orderDetailGroups.map((group) => ({
         id: group.id as string,
         heading: t(`details.groups.${group.id}`),

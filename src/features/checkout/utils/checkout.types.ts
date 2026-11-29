@@ -20,7 +20,7 @@ export type CheckoutPlan = {
     minimumQuantity?: number;
     unitPrices?: { maximumQuantity: number | null; prices: Record<CheckoutVariant, number> }[];
     shippingPrices?: { maximumQuantity: number | null; prices: Record<CheckoutVariant, number> }[];
-    shippingCost?: number;
+    shippingCost?: number | null;
     discountAmount?: number | null;
     maxRecoveryProfiles: number | null;
 };

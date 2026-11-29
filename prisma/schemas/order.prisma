@@ -34,6 +34,7 @@ type PlanDetail {
   plan                OrderPlan
   quantity            Int
   price               Float
+  shippingCost        Float?
   discountAmount      Float?
   currency            String
   /// Maximum distinct users assigned to products in this order.

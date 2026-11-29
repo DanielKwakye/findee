@@ -74,6 +74,9 @@ export async function updateOrderDetails(id: string, values: CheckoutValues): Pr
                     plan: checkoutOrderPlans[plan.id],
                     quantity: plan.quantity,
                     price: order.planDetail.discountAmount ? order.planDetail.price : plan.price,
+                    shippingCost: order.planDetail.discountAmount
+                        ? order.planDetail.shippingCost
+                        : plan.shippingCost,
                     discountAmount: order.planDetail.discountAmount,
                     currency: plan.currency,
                     maxRecoveryProfiles: plan.maxRecoveryProfiles,

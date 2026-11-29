@@ -131,13 +131,39 @@ export async function fulfillCheckoutOrder(
     const paidPlan = discount
         ? { ...plan, price: (expectedAmount - discount) / 100, discountAmount: discount / 100 }
         : plan;
+    const shippingCost = metadata.checkoutPlan ? paidPlan.shippingCost : undefined;
     const existing = await db.order.findUnique({
         where: { number: metadata.orderNumber },
-        select: { customerId: true },
+        select: {
+            customerId: true,
+            paymentAt: true,
+            planDetail: { select: { price: true, shippingCost: true } },
+        },
     });
     if (existing) {
         if (existing.customerId !== metadata.customerId)
             throw new Error('Order does not belong to this customer');
+        if (existing.paymentAt) {
+            if (
+                shippingCost != null &&
+                existing.planDetail.shippingCost == null &&
+                existing.planDetail.price === paidPlan.price
+            ) {
+                await db.order.updateMany({
+                    where: {
+                        number: metadata.orderNumber,
+                        planDetail: {
+                            is: {
+                                price: paidPlan.price,
+                                OR: [{ shippingCost: null }, { shippingCost: { isSet: false } }],
+                            },
+                        },
+                    },
+                    data: { planDetail: { update: { shippingCost } } },
+                });
+            }
+            return { number: metadata.orderNumber };
+        }
         const paid = await db.order.updateMany({
             where: {
                 number: metadata.orderNumber,
@@ -146,11 +172,12 @@ export async function fulfillCheckoutOrder(
             data: {
                 paymentAt: new Date(),
                 status: 'PENDING',
-                ...(paidPlan.discountAmount
+                ...(paidPlan.discountAmount || shippingCost != null
                     ? {
                           planDetail: {
                               update: {
-                                  price: paidPlan.price,
+                                  price: paidPlan.discountAmount ? paidPlan.price : undefined,
+                                  shippingCost,
                                   discountAmount: paidPlan.discountAmount,
                               },
                           },
