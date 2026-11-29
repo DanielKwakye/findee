@@ -106,20 +106,21 @@ export async function fulfillCheckoutOrder(
         discount < 0 ||
         discount > expectedAmount ||
         (discount > 0 &&
-            (isActivation ||
-                !session.allow_promotion_codes ||
-                session.amount_subtotal !== expectedAmount)) ||
+            (!session.allow_promotion_codes || session.amount_subtotal !== expectedAmount)) ||
         session.amount_total !== expectedAmount - discount ||
         session.currency !== plan.currency.toLowerCase()
     ) {
         throw new Error('Checkout payment does not match the order total');
     }
+    const paidPlan = discount
+        ? { ...plan, price: (expectedAmount - discount) / 100, discountAmount: discount / 100 }
+        : plan;
     if (isActivation && activationCode) {
         const number = await createOrder(
             metadata.customerId,
             values,
             metadata.orderNumber,
-            plan,
+            paidPlan,
             new Date(),
             false,
             activationCode,
@@ -128,9 +129,6 @@ export async function fulfillCheckoutOrder(
             await sendRecoveryActivationConfirmation(number, activationCode, customer.email);
         return { number, activationCode };
     }
-    const paidPlan = discount
-        ? { ...plan, price: (expectedAmount - discount) / 100, discountAmount: discount / 100 }
-        : plan;
     const shippingCost = metadata.checkoutPlan ? paidPlan.shippingCost : undefined;
     const existing = await db.order.findUnique({
         where: { number: metadata.orderNumber },

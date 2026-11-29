@@ -112,7 +112,7 @@ export async function createStripeCheckout(
         billing_address_collection: 'auto',
         phone_number_collection: { enabled: false },
         automatic_tax: { enabled: false },
-        allow_promotion_codes: !recoveryPath,
+        allow_promotion_codes: true,
         submit_type: 'auto',
         saved_payment_method_options: { payment_method_save: 'enabled' },
         integration_identifier: 'hosted_web_0001',
